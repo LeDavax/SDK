@@ -145,6 +145,10 @@ const best = useCloud('best')            // a ref
 
 Pages rendered on a server or at build time can import the package: it connects only on the first call, in the browser.
 
+## Godot and Unity
+
+The Scrawlee SDK also exists for game engines, each in its own repository: [Scrawlee SDK for Godot](https://github.com/Scrawlee/godot) (Godot 4.3+, web exports) and [Scrawlee SDK for Unity](https://github.com/Scrawlee/unity) (Unity 2021.3+, WebGL builds). They load this package in the exported page and talk to it, so everything here applies: for cloud data, the same `scrawlee.yml`, rules, errors and modes. Their READMEs show how to install them and the names each engine uses.
+
 ## Rules
 
 Read Scrawlee's terms: a Scrawl must not let people send each other hurtful, hateful or sexual content, harassment or contact details (a free chat is the example of what is not allowed), and may require signing in only if it cannot work without it. The name someone shares must never decide who may use your Scrawl.
