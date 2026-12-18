@@ -61,16 +61,16 @@
     "engines": "node engines/build.mjs"
   },
   "devDependencies": {
-    "@types/react": "19.3.3",
-    "esbuild": "0.25.12",
+    "@types/react": "19.3.4",
+    "esbuild": "0.28.2",
     "react": "19.3.1",
-    "typescript": "5.9.3",
-    "vue": "3.5.46"
+    "typescript": "7.1.2",
+    "vue": "3.5.48"
   },
   "engines": {
     "node": ">=18"
   },
   "allowScripts": {
-    "esbuild@0.25.12": true
+    "esbuild@0.28.2": true
   }
 }
