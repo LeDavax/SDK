@@ -2,7 +2,12 @@
 
 [![npm](https://img.shields.io/npm/v/scrawlee)](https://www.npmjs.com/package/scrawlee)
 
-Talk to Scrawlee from a Scrawl. Today: **cloud data**, values saved and shared through Scrawlee, and **rooms**, people connected to your Scrawl at the same time. More will come in the same package.
+Talk to Scrawlee from a Scrawl. Each part is its own export:
+
+- **`cloud`**: values saved and shared through Scrawlee, and rooms, people connected to your Scrawl at the same time.
+- **`page`**: the Scrawl's page on Scrawlee, changed by your Scrawl while it runs: colors, layout, your own blocks and buttons, what shows full screen.
+
+More will come in the same package.
 
 - No dependencies, a few KB.
 - Works with any framework, any bundler, or none.
@@ -15,16 +20,49 @@ npm install scrawlee
 ```
 
 ```js
-import { cloud } from 'scrawlee'
+import { cloud, page } from 'scrawlee'
 ```
 
 Without a bundler:
 
 ```html
 <script type="module">
-  import { cloud } from 'https://www.scrawlee.com/sdk/v1.js'
+  import { cloud, page } from 'https://www.scrawlee.com/sdk/v1.js'
 </script>
 ```
+
+## The page around your Scrawl
+
+No file to write and no sign-in. You describe what you want, and Scrawlee draws it.
+
+```js
+page.theme({ background: '#17324a', accent: '#ff6547', image: 'night.webp' })
+page.layout({ view: 'wide', ratio: '4:3', description: 'folded', comments: 'folded' })
+
+page.block('scores', {
+  title: 'Best scores',
+  place: 'side',                                // or 'below'
+  content: { type: 'list', numbered: true, items: [{ label: 'Kenji', value: 48 }] }
+})
+page.buttons([{ label: 'New level', icon: 'plus', style: 'primary', onPress: () => next() }])
+
+page.hud({                                      // the bar shown full screen; false: none
+  left: [{ type: 'text', text: 'Level 3', style: 'badge' }, { type: 'meter', value: 2, max: 3, icon: 'heart' }],
+  right: [{ type: 'button', label: 'Pause', icon: 'pause', onPress: () => pause() }],
+  like: true
+})
+playButton.onclick = () => page.fullscreen()    // { hud: false }: without the bar this time
+page.on('change', (state) => resize(state.fullscreen))
+```
+
+- A block holds a text, or parts: `text`, `value`, `meter`, `list`, `grid`, `keys`, `image`, `button`. The bar holds `text`, `value`, `meter` and `button`.
+- Each call replaces the one before; `null` goes back to Scrawlee's (`page.theme(null)`, `page.block('scores', null)`), and `page.reset()` undoes everything.
+- `page.fullscreen()`, `page.share({ text })` and `page.openComments()` must follow a click or a key press in your Scrawl. `page.suggestLike()`, `page.toast(text)` and `page.title(text)` (in the browser tab) can come at any time.
+- Refused actions reject with a `PageError`: `not_allowed`, `busy`, `unavailable`. What Scrawlee cannot show is listed in the browser console.
+- So that nothing flashes, the look of the page changes at most 3 times a second (the last request wins; text and numbers update right away), and animated images show their first frame. Visitors can go back to Scrawlee's colors and layout with "Original look".
+- After someone leaves full screen, `page.fullscreen()` rejects with `busy` for 5 seconds, then with `not_allowed` if they keep leaving.
+- The creator's name, the report button and a way out of full screen always stay. Your Scrawl cannot like or share for someone.
+- Outside the Scrawl page (a development server, `<id>.scrawlee.me`), only full screen works.
 
 ## Declare your data: `scrawlee.yml`
 
@@ -107,7 +145,7 @@ Messages are sent without waiting; a refused one arrives on `room.on('error')`. 
 
 ## Errors
 
-Every refusal rejects with a `CloudError` whose `code` is stable: `not_signed_in`, `no_access`, `read_only`, `rule` (`error.details.rule` says which: `increase`, `step_max`, `max`...), `invalid`, `rate_limited` (`error.retryAfter` in seconds), `quota`, `banned`, `room_full`, `unknown_variable`, `offline`, `timeout`, `unavailable`.
+Every refusal from `cloud` rejects with a `CloudError` whose `code` is stable: `not_signed_in`, `no_access`, `read_only`, `rule` (`error.details.rule` says which: `increase`, `step_max`, `max`...), `invalid`, `rate_limited` (`error.retryAfter` in seconds), `quota`, `banned`, `room_full`, `unknown_variable`, `offline`, `timeout`, `unavailable`.
 
 ```js
 try {
@@ -147,7 +185,7 @@ Pages rendered on a server or at build time can import the package: it connects 
 
 ## Godot and Unity
 
-The Scrawlee SDK also exists for game engines, each in its own repository: [Scrawlee SDK for Godot](https://github.com/Scrawlee/godot) (Godot 4.3+, web exports) and [Scrawlee SDK for Unity](https://github.com/Scrawlee/unity) (Unity 2021.3+, WebGL builds). They load this package in the exported page and talk to it, so everything here applies: for cloud data, the same `scrawlee.yml`, rules, errors and modes. Their READMEs show how to install them and the names each engine uses.
+The Scrawlee SDK also exists for game engines, each in its own repository: [Scrawlee SDK for Godot](https://github.com/Scrawlee/godot) (Godot 4.3+, web exports) and [Scrawlee SDK for Unity](https://github.com/Scrawlee/unity) (Unity 2021.3+, WebGL builds). They load this package in the exported page and talk to it, so everything here applies: `page` works the same, and for cloud data, the same `scrawlee.yml`, rules, errors and modes. Their READMEs show how to install them and the names each engine uses.
 
 ## Rules
 

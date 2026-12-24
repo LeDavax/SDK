@@ -1,7 +1,7 @@
 {
   "name": "scrawlee",
   "version": "0.1.1",
-  "description": "Talk to Scrawlee from a Scrawl: cloud data, live rooms, and more to come.",
+  "description": "Talk to Scrawlee from a Scrawl: cloud data, live rooms, and the page around it.",
   "license": "MIT",
   "type": "module",
   "homepage": "https://www.scrawlee.com/docs",

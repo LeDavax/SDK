@@ -158,6 +158,22 @@ await ok(b, { op: 'cloud.leave', r: rb.r });
 await a.waitForFunction((r) => events.some((e) => e.ev === 'cloud.room' && e.r === r && e.event === 'leave' && e.members.length === 1), ra.r);
 assert.equal((await fails(b, { op: 'cloud.send', r: rb.r, type: 'update', data: { a: 1, b: 1 } })).code, 'not_found');
 
+// The page part, without a Scrawlee page around: settings are accepted, actions are not.
+const state = await ok(a, { op: 'page.ready' });
+assert.deepEqual(state, { inside: false, fullscreen: false, hud: 'scrawlee', device: 'desktop' });
+for (const [what, value] of [['theme', { background: '#fff' }], ['layout', { view: 'wide' }], ['buttons', [{ id: 'go', label: 'Go' }]], ['hud', false], ['title', 'x']]) {
+	await ok(a, { op: 'page.set', what, value });
+	await ok(a, { op: 'page.set', what, value: null });
+}
+await ok(a, { op: 'page.block', name: 'b', value: { content: 'text' } });
+await ok(a, { op: 'page.reset' });
+assert.equal((await fails(a, { op: 'page.set', what: 'configure', value: {} })).code, 'invalid');
+assert.equal((await fails(a, { op: 'page.share', text: 'x' })).code, 'unavailable');
+assert.equal((await fails(a, { op: 'page.nope' })).code, 'invalid');
+await ok(a, { op: 'page.fullscreen' });
+await a.waitForFunction(() => events.some((e) => e.ev === 'page.change' && e.state.fullscreen));
+await ok(a, { op: 'page.exit_fullscreen' });
+
 // reset_local erases every tab's data.
 await ok(a, { op: 'cloud.reset_local' });
 assert.equal(await ok(a, { op: 'cloud.get', name: 'counter', args: [] }), 0);

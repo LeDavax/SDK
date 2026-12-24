@@ -3,7 +3,7 @@
 // The engine sends JSON commands with `post(text)`; answers and events come
 // back as JSON text through the function given to `start(send)`. Each part
 // of the package has its own commands and events, prefixed with its name
-// (`cloud.`), so other parts go next to it.
+// (`cloud.`, `page.`), so other parts go next to it.
 //
 // `npm run engines` embeds this file as a string in each module
 // (`engines/godot/addons/scrawlee/bridge_js.gd`, the Unity `.jslib`): the
@@ -11,12 +11,14 @@
 // anything in it. Plain ES2017, ASCII only.
 //
 // Commands: {id, op, ...}: `configure` (first), then the cloud's
-// `cloud.<name>` (writes name theirs in `write`: set, add, delete). Every
-// command gets {ev: 'result', id, ok, value} or
+// `cloud.<name>` (writes name theirs in `write`: set, add, delete) and the
+// page's `page.<name>` (`page.set` names what it changes in `what`: theme,
+// layout, buttons, hud, title). Every command gets {ev: 'result', id, ok, value} or
 // {ev: 'result', id, ok: false, error: {code, message, details, retry_after}}.
 // Cloud events: {ev: 'cloud.status', status}, {ev: 'cloud.access', me},
 // {ev: 'cloud.erased'}, {ev: 'cloud.error', error},
 // {ev: 'cloud.watch', w, value, change}, {ev: 'cloud.room', r, event, ...}.
+// Page events: {ev: 'page.change', state}, {ev: 'page.press', id}.
 (function () {
 	if (globalThis.__scrawleeEngine) return;
 
@@ -62,6 +64,7 @@
 				if (options[k] !== undefined && options[k] !== null && options[k] !== '') o[k] = options[k];
 			});
 			cloud.configure(o);
+			if (m.page && o.site) m.page.configure({ site: o.site });
 			cloud.on('status', function (s) {
 				out({ ev: 'cloud.status', status: s });
 			});
@@ -191,6 +194,71 @@
 		}
 	};
 
+	// The page connects on its first command only: a build that uses cloud
+	// data alone never asks anything of the page around it.
+	var pageOn = false;
+	function pageOf(m) {
+		var page = m.page;
+		if (!page) throw new Error('this version of the scrawlee package has no page part');
+		if (!pageOn) {
+			pageOn = true;
+			page.on('change', function (state) {
+				out({ ev: 'page.change', state: state });
+			});
+			page.on('press', function (id) {
+				out({ ev: 'page.press', id: id });
+			});
+		}
+		return page;
+	}
+
+	var pageOps = {
+		ready: function (p) {
+			return p.ready();
+		},
+		set: function (p, m) {
+			if (['theme', 'layout', 'buttons', 'hud', 'title'].indexOf(m.what) < 0) throw { code: 'invalid', message: 'unknown setting ' + m.what };
+			p[m.what](m.value === undefined ? null : m.value);
+			return null;
+		},
+		block: function (p, m) {
+			p.block(String(m.name), m.value || null);
+			return null;
+		},
+		reset: function (p) {
+			p.reset();
+			return null;
+		},
+		fullscreen: function (p, m) {
+			return p.fullscreen({ hud: m.hud !== false });
+		},
+		exit_fullscreen: function (p) {
+			return p.exitFullscreen();
+		},
+		share: function (p, m) {
+			return p.share({ text: m.text || '' });
+		},
+		comments: function (p) {
+			return p.openComments();
+		},
+		like: function (p) {
+			return p.suggestLike();
+		},
+		toast: function (p, m) {
+			return p.toast(String(m.text));
+		}
+	};
+
+	var parts = {
+		cloud: {
+			ops: cloudOps,
+			of: function (m) {
+				return m.cloud;
+			}
+		},
+		page: { ops: pageOps, of: pageOf }
+	};
+
 	function run(text) {
 		var m;
 		try {
@@ -211,12 +279,13 @@
 			options = m.options || {};
 			return answer(null);
 		}
-		var op = String(m.op || '');
-		var f = op.indexOf('cloud.') === 0 && Object.prototype.hasOwnProperty.call(cloudOps, op.slice(6)) ? cloudOps[op.slice(6)] : null;
-		if (!f) return fail({ code: 'invalid', message: 'unknown command ' + op });
+		var op = String(m.op || '').split('.');
+		var part = Object.prototype.hasOwnProperty.call(parts, op[0]) ? parts[op[0]] : null;
+		var f = part && Object.prototype.hasOwnProperty.call(part.ops, op[1]) ? part.ops[op[1]] : null;
+		if (!f) return fail({ code: 'invalid', message: 'unknown command ' + m.op });
 		load()
 			.then(function (m2) {
-				return f(m2.cloud, m);
+				return f(part.of(m2), m);
 			})
 			.then(answer, fail);
 	}

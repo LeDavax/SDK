@@ -4,6 +4,7 @@
 
 import { CloudError, fromWire } from './errors.ts';
 import { BridgeLink, RemoteLink, type Frame, type Hello, type Link } from './links.ts';
+import { BRIDGE_WAIT, SITE } from '../site.ts';
 import { apply, check, target, type Op } from './rules.ts';
 import type { Config, Me, Mode, Person, Status, Variable } from './types.ts';
 
@@ -20,7 +21,6 @@ export interface CloudOptions {
 	timeout?: number;
 }
 
-const SITE = 'https://www.scrawlee.com';
 const APP_DOMAIN = '.scrawlee.me';
 const CALL_TIMEOUT = 20_000;
 
@@ -178,7 +178,7 @@ export class Cloud {
 		};
 		if (o.mode === 'local') link = await local();
 		else if (window.parent !== window) {
-			const bridge = new BridgeLink(site, o.timeout ?? 3000);
+			const bridge = new BridgeLink(site, o.timeout ?? BRIDGE_WAIT);
 			bridge.onFrame = (f) => this.#frame(f);
 			try {
 				hello = await bridge.start();
